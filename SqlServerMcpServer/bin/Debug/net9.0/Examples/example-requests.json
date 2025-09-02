@@ -1,0 +1,191 @@
+{
+  "description": "Example MCP JSON-RPC requests for testing the SQL Server MCP Server",
+  "examples": [
+    {
+      "name": "Initialize Connection",
+      "description": "Initialize the MCP connection",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "init-1",
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2024-11-05",
+          "capabilities": {},
+          "clientInfo": {
+            "name": "test-client",
+            "version": "1.0.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "List Available Tools",
+      "description": "Get all available MCP tools",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "tools-1",
+        "method": "tools/list",
+        "params": {}
+      }
+    },
+    {
+      "name": "Test Database Connection",
+      "description": "Test connectivity to SQL Server database",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "test-1",
+        "method": "tools/call",
+        "params": {
+          "name": "TestConnection",
+          "arguments": {
+            "connectionString": "Server=localhost;Database=master;Integrated Security=true;TrustServerCertificate=true;"
+          }
+        }
+      }
+    },
+    {
+      "name": "List System Databases",
+      "description": "Query system databases using ReadData tool",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "query-1",
+        "method": "tools/call",
+        "params": {
+          "name": "ReadData",
+          "arguments": {
+            "connectionString": "Server=localhost;Database=master;Integrated Security=true;TrustServerCertificate=true;",
+            "sql": "SELECT name, database_id, create_date FROM sys.databases ORDER BY name"
+          }
+        }
+      }
+    },
+    {
+      "name": "List Tables in Database",
+      "description": "List all tables in a specific database",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "tables-1",
+        "method": "tools/call",
+        "params": {
+          "name": "ListTables",
+          "arguments": {
+            "connectionString": "Server=localhost;Database=master;Integrated Security=true;TrustServerCertificate=true;",
+            "schema": "dbo"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get Database Metadata",
+      "description": "Retrieve comprehensive database metadata",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "meta-1",
+        "method": "tools/call",
+        "params": {
+          "name": "GetDatabaseMetadata",
+          "arguments": {
+            "connectionString": "Server=localhost;Database=master;Integrated Security=true;TrustServerCertificate=true;"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create Test Table",
+      "description": "Create a sample table for testing",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "create-1",
+        "method": "tools/call",
+        "params": {
+          "name": "CreateTable",
+          "arguments": {
+            "connectionString": "Server=localhost;Database=tempdb;Integrated Security=true;TrustServerCertificate=true;",
+            "sql": "CREATE TABLE TestUsers (Id INT IDENTITY(1,1) PRIMARY KEY, Name NVARCHAR(100) NOT NULL, Email NVARCHAR(255), CreatedAt DATETIME2 DEFAULT GETUTCDATE())"
+          }
+        }
+      }
+    },
+    {
+      "name": "Insert Test Data",
+      "description": "Insert sample data into the test table",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "insert-1",
+        "method": "tools/call",
+        "params": {
+          "name": "InsertData",
+          "arguments": {
+            "connectionString": "Server=localhost;Database=tempdb;Integrated Security=true;TrustServerCertificate=true;",
+            "sql": "INSERT INTO TestUsers (Name, Email) VALUES ('John Doe', 'john@example.com'), ('Jane Smith', 'jane@example.com')"
+          }
+        }
+      }
+    },
+    {
+      "name": "Query Test Data",
+      "description": "Query the inserted test data",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "select-1",
+        "method": "tools/call",
+        "params": {
+          "name": "ReadData",
+          "arguments": {
+            "connectionString": "Server=localhost;Database=tempdb;Integrated Security=true;TrustServerCertificate=true;",
+            "sql": "SELECT Id, Name, Email, CreatedAt FROM TestUsers ORDER BY CreatedAt DESC"
+          }
+        }
+      }
+    },
+    {
+      "name": "Describe Test Table",
+      "description": "Get schema information for the test table",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "describe-1",
+        "method": "tools/call",
+        "params": {
+          "name": "DescribeTable",
+          "arguments": {
+            "connectionString": "Server=localhost;Database=tempdb;Integrated Security=true;TrustServerCertificate=true;",
+            "name": "TestUsers",
+            "schema": "dbo"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update Test Data",
+      "description": "Update existing data in the test table",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "update-1",
+        "method": "tools/call",
+        "params": {
+          "name": "UpdateData",
+          "arguments": {
+            "connectionString": "Server=localhost;Database=tempdb;Integrated Security=true;TrustServerCertificate=true;",
+            "sql": "UPDATE TestUsers SET Email = 'john.doe@newdomain.com' WHERE Name = 'John Doe'"
+          }
+        }
+      }
+    },
+    {
+      "name": "Drop Test Table",
+      "description": "Clean up by dropping the test table",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "drop-1",
+        "method": "tools/call",
+        "params": {
+          "name": "DropTable",
+          "arguments": {
+            "connectionString": "Server=localhost;Database=tempdb;Integrated Security=true;TrustServerCertificate=true;",
+            "sql": "DROP TABLE IF EXISTS TestUsers"
+          }
+        }
+      }
+    }
+  ]
+}
