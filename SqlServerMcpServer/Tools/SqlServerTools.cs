@@ -364,4 +364,29 @@ public static class SqlServerTools
             return JsonSerializer.Serialize(error, new JsonSerializerOptions { WriteIndented = true });
         }
     }
+
+    [McpServerTool]
+    [Description("Executes a SQL query and captures its execution plan and statistics")]
+    public static async Task<string> AnalyzeQuery(
+        ISqlServerService sqlService,
+        [Description("SQL query to analyze")] string sql,
+        [Description("Connection name (optional, defaults to DefaultConnection)")] string? connectionName = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var result = await sqlService.AnalyzeQueryAsync(sql, connectionName, cancellationToken);
+            return JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true });
+        }
+        catch (Exception ex)
+        {
+            var error = new
+            {
+                success = false,
+                error = ex.Message,
+                message = "Failed to analyze query"
+            };
+            return JsonSerializer.Serialize(error, new JsonSerializerOptions { WriteIndented = true });
+        }
+    }
 }

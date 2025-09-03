@@ -13,6 +13,7 @@ public interface ISqlServerService
     Task<List<TableInfo>> GetTablesAsync(string? schemaName = null, string? connectionName = null, CancellationToken cancellationToken = default);
     Task<bool> TestConnectionAsync(string? connectionName = null, CancellationToken cancellationToken = default);
     Task<List<string>> GetDatabasesAsync(string? connectionName = null, CancellationToken cancellationToken = default);
+    Task<QueryAnalysisResult> AnalyzeQueryAsync(string query, string? connectionName = null, CancellationToken cancellationToken = default);
 }
 
 public class SqlServerService : ISqlServerService
@@ -223,6 +224,90 @@ public class SqlServerService : ISqlServerService
         {
             _logger.LogError(ex, "Error getting database list");
             throw;
+        }
+    }
+
+    public async Task<QueryAnalysisResult> AnalyzeQueryAsync(string query, string? connectionName = null, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Analyzing query: {Query}", query.Length > 100 ? query[..100] + "..." : query);
+        
+        try
+        {
+            var connectionString = GetConnectionString(connectionName);
+            var result = new QueryAnalysisResult { Success = true };
+            var statistics = new List<string>();
+            
+            await using var connection = new SqlConnection(connectionString);
+            await connection.OpenAsync(cancellationToken);
+            
+            // Enable statistics collection
+            await connection.ExecuteAsync("SET STATISTICS IO ON; SET STATISTICS TIME ON;", cancellationToken);
+            
+            // Capture execution plan
+            await connection.ExecuteAsync("SET SHOWPLAN_XML ON;", cancellationToken);
+            
+            try
+            {
+                // Get the execution plan
+                var planResult = await connection.QueryFirstOrDefaultAsync<string>(query, cancellationToken);
+                result.ExecutionPlan = planResult;
+                
+                // Reset and execute the actual query
+                await connection.ExecuteAsync("SET SHOWPLAN_XML OFF;", cancellationToken);
+                
+                var stopwatch = Stopwatch.StartNew();
+                var data = await connection.QueryAsync(query, cancellationToken);
+                stopwatch.Stop();
+                
+                var convertedData = data.Select(row => (IDictionary<string, object?>)row)
+                                      .Select(dict => dict.ToDictionary(kvp => kvp.Key, kvp => kvp.Value))
+                                      .ToList();
+                
+                result.QueryResult = new QueryResult
+                {
+                    Data = convertedData,
+                    RowCount = convertedData.Count,
+                    ExecutionTime = stopwatch.Elapsed,
+                    Message = $"Query executed successfully. {convertedData.Count} rows returned."
+                };
+                
+                result.Message = "Query analysis completed successfully";
+            }
+            catch (Exception queryEx)
+            {
+                // If plan capture fails, just execute the query normally
+                await connection.ExecuteAsync("SET SHOWPLAN_XML OFF;", cancellationToken);
+                
+                var stopwatch = Stopwatch.StartNew();
+                var data = await connection.QueryAsync(query, cancellationToken);
+                stopwatch.Stop();
+                
+                var convertedData = data.Select(row => (IDictionary<string, object?>)row)
+                                      .Select(dict => dict.ToDictionary(kvp => kvp.Key, kvp => kvp.Value))
+                                      .ToList();
+                
+                result.QueryResult = new QueryResult
+                {
+                    Data = convertedData,
+                    RowCount = convertedData.Count,
+                    ExecutionTime = stopwatch.Elapsed,
+                    Message = $"Query executed successfully. {convertedData.Count} rows returned."
+                };
+                
+                result.Message = $"Query executed (plan capture failed: {queryEx.Message})";
+            }
+            
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error analyzing query");
+            return new QueryAnalysisResult
+            {
+                Success = false,
+                Error = ex.Message,
+                Message = "Failed to analyze query"
+            };
         }
     }
 }

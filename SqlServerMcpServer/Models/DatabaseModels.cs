@@ -43,3 +43,13 @@ public record DatabaseMetadata(
     List<string> Views,
     List<string> StoredProcedures
 );
+
+public class QueryAnalysisResult
+{
+    public bool Success { get; set; }
+    public QueryResult QueryResult { get; set; } = new();
+    public string? ExecutionPlan { get; set; }
+    public List<string> Statistics { get; set; } = [];
+    public string? Message { get; set; }
+    public string? Error { get; set; }
+}

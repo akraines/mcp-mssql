@@ -229,6 +229,21 @@ public class McpController : ControllerBase
                     },
                     required = new string[] { }
                 }
+            },
+            new
+            {
+                name = "AnalyzeQuery",
+                description = "Executes a SQL query and captures its execution plan and statistics",
+                inputSchema = new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        sql = new { type = "string", description = "SQL query to analyze" },
+                        connectionName = new { type = "string", description = "Connection name (optional, defaults to DefaultConnection)" }
+                    },
+                    required = new[] { "sql" }
+                }
             }
         };
 
@@ -268,6 +283,7 @@ public class McpController : ControllerBase
                 "DropTable" => await CallDropTable(arguments),
                 "TestConnection" => await CallTestConnection(arguments),
                 "GetDatabaseMetadata" => await CallGetDatabaseMetadata(arguments),
+                "AnalyzeQuery" => await CallAnalyzeQuery(arguments),
                 _ => throw new InvalidOperationException($"Unknown tool: {toolName}")
             };
 
@@ -392,6 +408,13 @@ public class McpController : ControllerBase
     {
         var connectionName = GetOptionalStringArgument(arguments, "connectionName");
         return await SqlServerTools.GetDatabaseMetadata(_sqlService, connectionName);
+    }
+
+    private async Task<string> CallAnalyzeQuery(JsonElement arguments)
+    {
+        var sql = GetRequiredStringArgument(arguments, "sql");
+        var connectionName = GetOptionalStringArgument(arguments, "connectionName");
+        return await SqlServerTools.AnalyzeQuery(_sqlService, sql, connectionName);
     }
 
     // Helper methods
